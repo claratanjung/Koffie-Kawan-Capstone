@@ -2,7 +2,7 @@ import { lazy, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BarChart3, Bean, Bot, ChevronLeft, Coffee, LayoutDashboard, LogOut,
-  Menu as MenuIcon, MessageCircle, ReceiptText, ShoppingCart, X,
+  Menu as MenuIcon, MessageCircle, ReceiptText, ShoppingCart, UserRound, X,
 } from 'lucide-react'
 import { useData } from '../hooks/DataContext'
 
@@ -14,6 +14,7 @@ const ownerLinks = [
   { to: '/menus', label: 'Menu', icon: Coffee },
   { to: '/stock', label: 'Bahan baku & stok', icon: Bean },
   { to: '/reports', label: 'Laporan keuangan', icon: BarChart3 },
+  { to: '/users', label: 'Manajemen pengguna', icon: UserRound },
 ]
 const cashierLinks = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },

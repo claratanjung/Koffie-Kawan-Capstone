@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/koffi-kawan/platform-backend/internal/model"
 	"github.com/koffi-kawan/platform-backend/pkg/security"
@@ -63,6 +64,10 @@ func (r *postgresUserRepository) Create(ctx context.Context, user *model.User) e
 		user.UpdatedAt,
 	).Scan(&user.ID, &user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return fmt.Errorf("%w: unique user field", ErrDuplicateUser)
+		}
 		return fmt.Errorf("failed to insert user: %w", err)
 	}
 	return nil

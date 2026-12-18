@@ -11,6 +11,7 @@ const Reports = lazy(() => import('./pages/Reports'))
 const Stock = lazy(() => import('./pages/Stock'))
 const Assistant = lazy(() => import('./pages/Assistant'))
 const Settings = lazy(() => import('./pages/Settings'))
+const Users = lazy(() => import('./pages/Users'))
 
 function Protected({ children, ownerOnly = false }) {
   const { user } = useData()
@@ -33,6 +34,7 @@ function AppRoutes() {
       <Route path="history" element={user?.role === 'cashier' ? <Reports historyOnly /> : <Navigate to="/" replace />} />
       <Route path="assistant" element={<Protected ownerOnly><Assistant /></Protected>} />
       <Route path="settings" element={<Settings />} />
+      <Route path="users" element={<Protected ownerOnly><Users /></Protected>} />
       <Route path="stock" element={<Protected ownerOnly><Stock /></Protected>} />
       <Route path="recipes" element={<Navigate to="/stock?tab=recipes" replace />} />
       <Route path="reports" element={<Protected ownerOnly><Reports /></Protected>} />

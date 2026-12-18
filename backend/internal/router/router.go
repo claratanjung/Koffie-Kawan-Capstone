@@ -69,6 +69,7 @@ func New(deps Dependencies) *gin.Engine {
 			users := protected.Group("/users")
 			users.Use(middleware.AuthorizeRoles("pemilik"))
 			{
+				users.POST("", deps.UserHandler.Create)
 				users.GET("", deps.UserHandler.List)
 				users.GET("/:id", deps.UserHandler.GetByID)
 				users.PUT("/:id", deps.UserHandler.Update)

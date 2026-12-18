@@ -39,6 +39,31 @@ func (h *UserHandler) List(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Users retrieved successfully", result)
 }
 
+// Create handles owner-only POST /api/v1/users. PasswordHash is never serialized.
+func (h *UserHandler) Create(c *gin.Context) {
+	var req model.CreateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "Validation failed", gin.H{"details": err.Error()})
+		return
+	}
+
+	user, err := h.userService.Create(c.Request.Context(), req)
+	if err != nil {
+		switch {
+		case errors.Is(err, service.ErrUsernameAlreadyTaken):
+			response.Error(c, http.StatusConflict, "Username is already registered", nil)
+		case errors.Is(err, service.ErrEmailAlreadyTaken), errors.Is(err, repository.ErrDuplicateUser):
+			response.Error(c, http.StatusConflict, "Username or email is already registered", nil)
+		case errors.Is(err, service.ErrInvalidUserRole):
+			response.Error(c, http.StatusBadRequest, "Role must be kasir or pemilik", nil)
+		default:
+			response.Error(c, http.StatusInternalServerError, "Failed to create user", nil)
+		}
+		return
+	}
+	response.Success(c, http.StatusCreated, "User created successfully", user)
+}
+
 // GetByID handles GET /api/v1/users/:id.
 func (h *UserHandler) GetByID(c *gin.Context) {
 	id := c.Param("id")

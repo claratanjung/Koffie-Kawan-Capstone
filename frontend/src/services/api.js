@@ -73,6 +73,8 @@ export async function request(path, { method = 'GET', body, auth = true } = {}) 
 
 export const api = {
   login: (username, password) => request('/auth/login', { method: 'POST', body: { username, password }, auth: false }),
+  listUsers: (page = 1, limit = 100) => request(`/users?page=${page}&limit=${limit}`),
+  createUser: (body) => request('/users', { method: 'POST', body }),
   bootstrap: () => request('/bootstrap'),
   saveMenu: (id, body) => request(id ? `/menus/${id}` : '/menus', { method: id ? 'PUT' : 'POST', body }),
   toggleMenu: (id) => request(`/menus/${id}/toggle`, { method: 'PATCH' }),

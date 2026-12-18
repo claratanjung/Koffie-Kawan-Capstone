@@ -22,6 +22,15 @@ type RegisterRequest struct {
 	Password string `json:"password" binding:"required,min=8,max=72"`
 }
 
+// CreateUserRequest is used by owner-only user management.
+type CreateUserRequest struct {
+	Name     string `json:"name" binding:"required,min=2,max=100"`
+	Email    string `json:"email" binding:"required,email,max=255"`
+	Username string `json:"username" binding:"required,min=2,max=64"`
+	Password string `json:"password" binding:"required,min=8,max=72"`
+	Role     string `json:"role" binding:"required,oneof=kasir pemilik"`
+}
+
 // LoginRequest represents the payload for user authentication (supports username or email).
 type LoginRequest struct {
 	Username string `json:"username" binding:"omitempty"`
