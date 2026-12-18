@@ -1,0 +1,22 @@
+id_bahan_baku,bahan,satuan_resep,aktual_30_hari_terakhir,prediksi_30_hari,satuan,isi_per_satuan,prediksi_dengan_cadangan,kebutuhan_satuan_beli
+BHN-020,Es Batu,gr,18570,17154.0,Kg,1000,18869.0,19
+BHN-002,Susu UHT,ml,13600,12465.0,Kotak,1000,13712.0,14
+BHN-001,Biji Kopi,gr,1620,1506.0,Kg,1000,1657.0,2
+BHN-017,Bubuk Cokelat,gr,1170,1196.0,Kg,1000,1316.0,2
+BHN-007,Sirup Pisang,ml,300,311.0,Botol,750,342.0,1
+BHN-004,Gula Aren,gr,320,291.0,Kg,1000,321.0,1
+BHN-003,Susu Kental Manis (SKM),gr,290,276.0,Kaleng,370,303.0,1
+BHN-011,Sirup Strawberry,ml,325,258.0,Botol,750,284.0,1
+BHN-005,Gula Pasir,gr,200,206.0,Kg,1000,227.0,1
+BHN-012,Sirup Pandan,ml,210,184.0,Botol,750,203.0,1
+BHN-013,Sirup Hazelnut,ml,245,184.0,Botol,750,202.0,1
+BHN-021,Gelas Plastik,pcs,151,140.0,Pak,50,154.0,4
+BHN-008,Sirup Mangga,ml,60,116.0,Botol,750,127.0,1
+BHN-014,Sirup Vanilla,ml,140,112.0,Botol,750,123.0,1
+BHN-009,Sirup Lychee,ml,100,84.0,Botol,750,93.0,1
+BHN-015,Sirup Caramel,ml,80,83.0,Botol,750,91.0,1
+BHN-018,Bubuk Matcha,gr,120,67.0,Kg,1000,74.0,1
+BHN-019,Bubuk Redvelvet,gr,60,47.0,Kg,1000,51.0,1
+BHN-016,Sirup Butterscotch,ml,20,42.0,Botol,750,46.0,1
+BHN-006,Yakult,botol,28,33.0,Pak,5,36.0,8
+BHN-010,Sirup Kiwi,ml,20,16.0,Botol,750,17.0,1

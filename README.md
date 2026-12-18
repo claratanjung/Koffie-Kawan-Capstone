@@ -1,46 +1,38 @@
-# Koffie Kawan — Coffee Shop Management System
+# Koffie Kawan
 
-Aplikasi frontend React + Vite untuk operasional kedai kopi. Data disimpan secara lokal di browser (`localStorage`); aplikasi ini tidak menggunakan backend atau mengirim data ke layanan eksternal.
+Monorepo deploy Koffie Kawan. Struktur internal setiap aplikasi dipertahankan.
 
-## Menjalankan aplikasi
-
-```bash
-npm install
-npm run dev
+```text
+frontend/   React + Vite, disajikan Nginx
+backend/    REST API Go/Gin, JWT, PostgreSQL, migrasi otomatis
+database/   dokumentasi database; skema sumber ada di backend/migrations
+ai/         layanan internal FastAPI dan dataset runtime di ai/data/ds
+ds/         notebook, workbook sumber, dan output dataset DS
 ```
 
-Buka URL lokal yang ditampilkan Vite. Untuk memeriksa produksi dan pengujian:
+## Deploy dengan Docker Compose
 
-```bash
-npm test
-npm run build
-npm run preview
-```
+Persyaratan: Docker Engine dan Docker Compose plugin. Dari root repo:
 
-## Akun demo
+1. Jalankan `node scripts/prepare-deploy.mjs`. Script membuat `.env` dengan secret acak dan tidak menimpa `.env` yang sudah ada. Node.js dibutuhkan untuk build frontend. Pada Linux, salin `.env.example` menjadi `.env` lalu ganti semua placeholder dengan secret unik.
+2. Periksa `BOOTSTRAP_OWNER_EMAIL` dan `APP_HTTP_PORT` pada `.env`. Password owner awal tersimpan di `BOOTSTRAP_OWNER_PASSWORD`; simpan dengan aman. Jangan commit atau bagikan `.env`.
+3. Jalankan `docker compose up --build -d`.
+4. Buka `http://localhost:8088` (atau port pada `APP_HTTP_PORT`) dan login dengan username serta password bootstrap di `.env`.
 
-| Peran | Username | Email | Kata sandi |
-| --- | --- | --- | --- |
-| Pemilik | `owner` | `owner@koffiekawan.com` | `owner123` |
-| Kasir | `kasir` | `kasir@koffiekawan.com` | `kasir123` |
+Frontend dan API memakai origin yang sama; Nginx meneruskan `/api/` ke backend. PostgreSQL dan AI tidak dipublikasikan ke host. Backend menjalankan migrasi otomatis dan mengimpor fixture demo historis pada database baru.
 
-Login menerima username atau email.
+`GEMINI_API_KEY` boleh kosong; service AI tetap menyediakan fallback lokal. Untuk domain publik, pasang HTTPS melalui reverse proxy/ingress yang digunakan host deploy. Saat provisioning owner selesai, kosongkan variabel `BOOTSTRAP_OWNER_*` pada environment deployment.
 
-Pemilik mengakses dashboard, pesanan, menu, stok, resep, laporan, AI Business Assistant, dan pengaturan. Kasir mengakses dashboard, pesanan, menu, dan riwayat transaksi.
+## Deploy service terpisah
 
-## Data dan stok
+Folder `frontend/`, `backend/`, dan `ai/` masing-masing berisi Dockerfile dan konfigurasi internal. Konfigurasi gabungan yang disarankan berada di root `docker-compose.yml` agar service key dan jaringan internal tersambung konsisten.
 
-Data awal pada `src/data/initialData.js` mencakup 26 menu, 21 bahan baku, 112 baris resep, 50 transaksi, dan 17 baris rekap pemakaian dari file sumber. Record transaksi lama tetap menjadi data laporan dan tidak mengurangi stok awal.
+## Data dan batas periode
 
-Saldo stok dan batas minimum sengaja belum diisi karena file sumber tidak menyediakannya. Pemilik perlu melakukan stok opname dan mengatur kedua nilai tersebut sebelum pesanan dengan resep terkait dapat diselesaikan. Pesanan memvalidasi kecukupan bahan sebelum menyimpan transaksi; pemakaian dan riwayat pergerakan kemudian dicatat bersama transaksi.
+`ds/` menyimpan berkas sumber dari tim DS. Runtime chatbot membaca CSV di `ai/data/ds/`. Dataset transaksi adalah dummy 1 Januari–30 Oktober 2026; prediksi 31 Oktober–29 November 2026 telah lewat per 18 Desember 2026 dan ditampilkan sebagai arsip.
 
-Semua perubahan aplikasi disimpan di `localStorage` browser. Gunakan **Pengaturan → Reset data demo** untuk mengembalikan data ke kondisi sumber awal.
+## Pengembangan lokal
 
-## Fitur
+Frontend: `cd frontend`, `npm ci`, `npm test`, `npm run dev`. Untuk mode demo development, biarkan `VITE_API_URL` tidak diisi. Untuk mode API lokal, atur `VITE_API_URL` ke URL backend yang dapat dijangkau browser.
 
-- POS dengan pencarian/kategori, keranjang, tunai/QRIS/transfer, perhitungan kembalian, validasi stok, dan nota browser-print.
-- CRUD menu, bahan baku, dan resep; pergerakan stok serta status stok minimum.
-- Laporan periode/metode pembayaran, detail transaksi, grafik, dan ekspor `.xlsx`.
-- Ringkasan dashboard dan AI Business Assistant berbasis analisis deterministik dari data lokal.
-
-AI Business Assistant adalah simulasi analisis lokal, bukan integrasi AI API.
+Backend dan chatbot memiliki petunjuk konfigurasi masing-masing pada `backend/README.md` dan `ai/README.md`. Migrasi database serta fixture historis berjalan otomatis saat backend tersambung ke PostgreSQL.
