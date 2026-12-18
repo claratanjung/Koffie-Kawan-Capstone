@@ -97,7 +97,7 @@ func (r *postgresUserRepository) GetByEmail(ctx context.Context, email string) (
 	query := `
 		SELECT id, COALESCE(username, ''), name, email, password_hash, role, created_at, updated_at
 		FROM users
-		WHERE email = $1
+		WHERE LOWER(email) = LOWER($1)
 	`
 	var u model.User
 	err := r.db.QueryRow(queryCtx, query, email).Scan(

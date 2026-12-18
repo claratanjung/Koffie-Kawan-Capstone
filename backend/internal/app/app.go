@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -151,6 +152,11 @@ func seedDevelopmentUsers(ctx context.Context, users repository.UserRepository) 
 }
 
 func seedConfiguredOwner(ctx context.Context, users repository.UserRepository, username, email, password string) error {
+	username = strings.ToLower(strings.TrimSpace(username))
+	email = strings.ToLower(strings.TrimSpace(email))
+	if username == "" || email == "" {
+		return errors.New("BOOTSTRAP_OWNER_USERNAME and BOOTSTRAP_OWNER_EMAIL are required")
+	}
 	if len(password) < 12 {
 		return errors.New("BOOTSTRAP_OWNER_PASSWORD must contain at least 12 characters")
 	}
@@ -162,10 +168,28 @@ func seedConfiguredOwner(ctx context.Context, users repository.UserRepository, u
 	} else if !errors.Is(err, repository.ErrNotFound) {
 		return err
 	}
+	if existing, err := users.GetByEmail(ctx, email); err == nil {
+		if existing.Role != "pemilik" {
+			return errors.New("BOOTSTRAP_OWNER_EMAIL is already assigned to a non-owner account")
+		}
+		// The owner can still authenticate with the configured email. Preserve
+		// its current username and password instead of creating or rewriting it.
+		return nil
+	} else if !errors.Is(err, repository.ErrNotFound) {
+		return err
+	}
 	hashed, err := security.HashPassword(password)
 	if err != nil {
 		return err
 	}
 	now := time.Now().UTC()
-	return users.Create(ctx, &model.User{ID: uuid.NewString(), Username: username, Name: "Pemilik", Email: email, PasswordHash: hashed, Role: "pemilik", CreatedAt: now, UpdatedAt: now})
+	if err := users.Create(ctx, &model.User{ID: uuid.NewString(), Username: username, Name: "Pemilik", Email: email, PasswordHash: hashed, Role: "pemilik", CreatedAt: now, UpdatedAt: now}); err != nil {
+		// Concurrent Netlify cold starts can both pass the initial lookup. Treat
+		// the other instance creating this same owner as a successful bootstrap.
+		if existing, lookupErr := users.GetByUsername(ctx, username); lookupErr == nil && existing.Role == "pemilik" {
+			return nil
+		}
+		return err
+	}
+	return nil
 }
