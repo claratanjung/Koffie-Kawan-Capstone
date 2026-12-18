@@ -74,7 +74,7 @@ func Load() (*Config, error) {
 		DBMaxConnIdleTime:      dbMaxIdleTime,
 		JWTSecret:              getEnv("JWT_SECRET", "change-me"),
 		JWTExpiresIn:           jwtExpiresIn,
-		CORSAllowedOrigins:     splitCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173,http://localhost:5174")),
+		CORSAllowedOrigins:     splitCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173,http://localhost:5174,https://*.vercel.app")),
 		RateLimitRPS:           float64(getEnvInt("RATE_LIMIT_RPS", 20)),
 		RateLimitBurst:         getEnvInt("RATE_LIMIT_BURST", 40),
 		AIServiceURL:           getEnv("AI_SERVICE_URL", "http://localhost:8000"),

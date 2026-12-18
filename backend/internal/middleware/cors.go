@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -25,7 +26,7 @@ func CORS(allowedOrigins []string) gin.HandlerFunc {
 		origin := c.GetHeader("Origin")
 		if allowAll {
 			c.Header("Access-Control-Allow-Origin", "*")
-		} else if origin != "" && originSet[origin] {
+		} else if origin != "" && isAllowedOrigin(origin, originSet) {
 			c.Header("Access-Control-Allow-Origin", origin)
 			c.Header("Vary", "Origin")
 			c.Header("Access-Control-Allow-Credentials", "true")
@@ -42,4 +43,28 @@ func CORS(allowedOrigins []string) gin.HandlerFunc {
 
 		c.Next()
 	}
+}
+
+func isAllowedOrigin(origin string, allowed map[string]bool) bool {
+	if allowed[origin] {
+		return true
+	}
+	parsedOrigin, err := url.Parse(origin)
+	if err != nil || parsedOrigin.Scheme == "" || parsedOrigin.Host == "" {
+		return false
+	}
+	for pattern := range allowed {
+		parsedPattern, err := url.Parse(pattern)
+		if err != nil || parsedPattern.Scheme != parsedOrigin.Scheme || !strings.HasPrefix(parsedPattern.Host, "*.") {
+			continue
+		}
+		suffix := strings.TrimPrefix(parsedPattern.Host, "*")
+		host := parsedOrigin.Hostname()
+		if strings.HasSuffix(host, suffix) && len(strings.TrimSuffix(host, suffix)) > 0 && !strings.Contains(strings.TrimSuffix(host, suffix), ".") {
+			if parsedPattern.Port() == parsedOrigin.Port() {
+				return true
+			}
+		}
+	}
+	return false
 }
