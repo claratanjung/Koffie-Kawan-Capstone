@@ -77,7 +77,7 @@ func Load() (*Config, error) {
 		CORSAllowedOrigins:     splitCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173,http://localhost:5174,https://*.vercel.app")),
 		RateLimitRPS:           float64(getEnvInt("RATE_LIMIT_RPS", 20)),
 		RateLimitBurst:         getEnvInt("RATE_LIMIT_BURST", 40),
-		AIServiceURL:           getEnv("AI_SERVICE_URL", "http://localhost:8000"),
+		AIServiceURL:           getEnv("AI_SERVICE_URL", ""),
 		AIServiceAPIKey:        getEnv("AI_SERVICE_API_KEY", ""),
 		AIServiceTimeout:       aiTimeout,
 		BootstrapOwnerUsername: getEnv("BOOTSTRAP_OWNER_USERNAME", ""),
@@ -100,9 +100,6 @@ func Load() (*Config, error) {
 		}
 		if cfg.DBDriver == "memory" {
 			return nil, fmt.Errorf("DB_DRIVER=memory is not allowed in production")
-		}
-		if cfg.AIServiceAPIKey == "" {
-			return nil, fmt.Errorf("AI_SERVICE_API_KEY must be configured in production")
 		}
 		if bootstrapFields == 3 && len(cfg.BootstrapOwnerPassword) < 12 {
 			return nil, fmt.Errorf("BOOTSTRAP_OWNER_PASSWORD must contain at least 12 characters")

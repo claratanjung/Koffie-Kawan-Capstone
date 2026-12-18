@@ -86,8 +86,12 @@ func (h *AIHandler) Inference(c *gin.Context) {
 
 	res, err := h.aiService.RunInference(c.Request.Context(), req)
 	if err != nil {
+		if errors.Is(err, service.ErrAIServiceNotConfigured) {
+			response.Error(c, http.StatusServiceUnavailable, "Fitur AI belum dikonfigurasi. Atur AI_SERVICE_URL untuk mengaktifkannya.", nil)
+			return
+		}
 		if errors.Is(err, service.ErrAIServiceUnavailable) {
-			response.Error(c, http.StatusBadGateway, "AI service is currently unavailable", nil)
+			response.Error(c, http.StatusBadGateway, "Layanan AI sedang tidak tersedia. Silakan coba lagi nanti.", nil)
 			return
 		}
 		response.Error(c, http.StatusBadGateway, "Gagal memproses permintaan AI.", nil)

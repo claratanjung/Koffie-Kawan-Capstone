@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,11 +18,15 @@ type captureAIService struct {
 	request model.AIInferenceRequest
 	called  bool
 	result  *model.AIInferenceResponse
+	err     error
 }
 
 func (s *captureAIService) RunInference(_ context.Context, req model.AIInferenceRequest) (*model.AIInferenceResponse, error) {
 	s.called = true
 	s.request = req
+	if s.err != nil {
+		return nil, s.err
+	}
 	if s.result != nil {
 		return s.result, nil
 	}
@@ -101,6 +106,28 @@ func TestAIHandlerRejectsCashier(t *testing.T) {
 	}
 	if svc.called {
 		t.Fatal("AI service must not be called for cashier")
+	}
+}
+
+func TestAIHandlerReportsUnconfiguredAIWithoutLeakingDetails(t *testing.T) {
+	svc := &captureAIService{err: service.ErrAIServiceNotConfigured}
+	w := invokeAIHandler("pemilik", `{"task":"chat","payload":{"message":"ringkas penjualan"}}`, svc)
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503, got %d: %s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), "AI_SERVICE_URL") || strings.Contains(w.Body.String(), "localhost") {
+		t.Fatalf("expected helpful safe configuration message, got %s", w.Body.String())
+	}
+}
+
+func TestAIHandlerReportsUnavailableAIWithoutLeakingUpstreamDetails(t *testing.T) {
+	svc := &captureAIService{err: errors.Join(service.ErrAIServiceUnavailable, errors.New("internal connection details"))}
+	w := invokeAIHandler("pemilik", `{"task":"chat","payload":{"message":"ringkas penjualan"}}`, svc)
+	if w.Code != http.StatusBadGateway {
+		t.Fatalf("expected 502, got %d: %s", w.Code, w.Body.String())
+	}
+	if strings.Contains(w.Body.String(), "internal connection details") {
+		t.Fatalf("upstream details leaked: %s", w.Body.String())
 	}
 }
 

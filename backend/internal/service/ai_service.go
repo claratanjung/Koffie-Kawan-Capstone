@@ -15,6 +15,7 @@ import (
 
 var (
 	ErrAIServiceUnavailable = errors.New("ai service is temporarily unavailable")
+	ErrAIServiceNotConfigured = errors.New("ai service is not configured")
 )
 
 // AIService defines communication with the external Python/FastAPI AI Service.
@@ -43,6 +44,10 @@ func NewAIService(baseURL, apiKey string, timeout time.Duration) AIService {
 }
 
 func (s *aiService) RunInference(ctx context.Context, req model.AIInferenceRequest) (*model.AIInferenceResponse, error) {
+	if strings.TrimSpace(s.baseURL) == "" {
+		return nil, ErrAIServiceNotConfigured
+	}
+
 	bodyBytes, err := json.Marshal(req)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal AI request: %w", err)
@@ -55,7 +60,7 @@ func (s *aiService) RunInference(ctx context.Context, req model.AIInferenceReque
 		bytes.NewReader(bodyBytes),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create AI service request: %w", err)
+		return nil, fmt.Errorf("%w: invalid AI service URL", ErrAIServiceUnavailable)
 	}
 
 	httpReq.Header.Set("Content-Type", "application/json")
