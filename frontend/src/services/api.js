@@ -1,5 +1,27 @@
-const configuredBase = import.meta.env?.VITE_API_URL
-const BASE = String(configuredBase || (import.meta.env?.PROD ? window.location.origin : '')).replace(/\/+$/, '')
+const configuredBase = import.meta.env?.VITE_API_BASE_URL || import.meta.env?.VITE_API_URL
+export const resolveApiBase = (configured) => {
+  const candidate = String(configured || '').trim().replace(/\/+$/, '')
+  if (!candidate) return ''
+  const origin = candidate.replace(/(?:\/api(?:\/v1)?)+$/i, '').replace(/\/+$/, '')
+  return `${origin}/api/v1`
+}
+export const buildApiUrl = (base, path) => `${base}${path.startsWith('/') ? path : `/${path}`}`
+export const getApiErrorMessage = (payload) => {
+  const readable = (value) => {
+    if (typeof value === 'string') return value.trim()
+    if (Array.isArray(value)) return value.map(readable).filter(Boolean).join(' ')
+    if (value && typeof value === 'object') {
+      for (const key of ['message', 'error', 'details', 'detail']) {
+        const message = readable(value[key])
+        if (message) return message
+      }
+    }
+    return ''
+  }
+  return readable(payload?.message) || readable(payload?.error) || readable(payload?.errors)
+}
+
+const BASE = resolveApiBase(configuredBase)
 const TOKEN_KEY = 'kk_token'
 
 export const apiEnabled = Boolean(BASE)
@@ -8,7 +30,7 @@ export const setToken = (token) => (token ? localStorage.setItem(TOKEN_KEY, toke
 
 export class ApiError extends Error {
   constructor(message, status = 0) {
-    super(message)
+    super(typeof message === 'string' && message.trim() ? message : 'Permintaan gagal. Silakan coba lagi.')
     this.name = 'ApiError'
     this.status = status
   }
@@ -27,7 +49,7 @@ export async function request(path, { method = 'GET', body, auth = true } = {}) 
   const timer = window.setTimeout(() => controller.abort(), 35000)
   let response
   try {
-    response = await fetch(`${BASE}/api/v1${path}`, {
+    response = await fetch(buildApiUrl(BASE, path), {
       method, headers, signal: controller.signal,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -44,7 +66,7 @@ export async function request(path, { method = 'GET', body, auth = true } = {}) 
   if (!response.ok || payload?.success === false) {
     if (response.status === 401 && auth) onUnauthorized()
     if (response.status === 429) throw new ApiError('Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.', 429)
-    throw new ApiError(payload?.message || payload?.error || `Permintaan gagal (HTTP ${response.status}).`, response.status)
+    throw new ApiError(getApiErrorMessage(payload) || `Permintaan gagal (HTTP ${response.status}).`, response.status)
   }
   return payload?.data
 }
